@@ -2,9 +2,16 @@
 import { ClientRouter } from "astro:transitions";
 import { SITE } from "@/config";
 import "@/styles/global.css";
-import SpeedInsights from "@vercel/speed-insights/astro"
+import SpeedInsights from "@vercel/speed-insights/astro";
 
-const googleSiteVerification = import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION || "google3f7d6bf470e0d8d7";
+const googleSiteVerification =
+  import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION || "google3f7d6bf470e0d8d7";
+const bingSiteVerification =
+  import.meta.env.PUBLIC_BING_SITE_VERIFICATION ||
+  "FD3C8DFD3181C3897618BB50A2728F74";
+const baiduSiteVerification = import.meta.env.PUBLIC_BAIDU_SITE_VERIFICATION;
+const qihoo360SiteVerification = import.meta.env.PUBLIC_360_SITE_VERIFICATION;
+const sogouSiteVerification = import.meta.env.PUBLIC_SOGOU_SITE_VERIFICATION;
 
 export interface Props {
   title?: string;
@@ -15,6 +22,7 @@ export interface Props {
   canonicalURL?: string;
   pubDatetime?: Date;
   modDatetime?: Date | null;
+  tags?: string[];
   robots?: string;
   scrollSmooth?: boolean;
 }
@@ -25,47 +33,98 @@ const {
   profile = SITE.profile,
   description = SITE.desc,
   ogImage = SITE.ogImage ? `/${SITE.ogImage}` : "/og.png",
-  canonicalURL = new URL(Astro.url.pathname, Astro.url),
+  canonicalURL = new URL(Astro.url.pathname, Astro.site ?? Astro.url).href,
   pubDatetime,
   modDatetime,
+  tags = [],
   robots = "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
   scrollSmooth = false,
 } = Astro.props;
 
-const socialImageURL = new URL(ogImage, Astro.url);
+const socialImageURL = new URL(ogImage, Astro.site ?? Astro.url).href;
+const isArticle = Boolean(pubDatetime);
 
-const structuredData = {
-  "@context": "https://schema.org",
-  "@type": "BlogPosting",
-  headline: `${title}`,
-  image: `${socialImageURL}`,
-  datePublished: `${pubDatetime?.toISOString()}`,
-  ...(modDatetime && { dateModified: modDatetime.toISOString() }),
-  author: [
-    {
-      "@type": "Person",
-      name: `${author}`,
-      ...(profile && { url: profile }),
-    },
-  ],
-};
+const structuredData = isArticle
+  ? {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      mainEntityOfPage: {
+        "@type": "WebPage",
+        "@id": `${canonicalURL}`,
+      },
+      headline: `${title}`,
+      description: `${description}`,
+      image: `${socialImageURL}`,
+      inLanguage: SITE.lang ?? "zh-CN",
+      datePublished: pubDatetime!.toISOString(),
+      ...(modDatetime && { dateModified: modDatetime.toISOString() }),
+      ...(tags.length > 0 && { keywords: tags.join(", ") }),
+      author: [
+        {
+          "@type": "Person",
+          name: `${author}`,
+          ...(profile && { url: profile }),
+        },
+      ],
+      publisher: {
+        "@type": "Person",
+        name: SITE.author,
+        url: SITE.website,
+      },
+    }
+  : {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": `${SITE.website}#website`,
+          url: SITE.website,
+          name: SITE.title,
+          description: SITE.desc,
+          inLanguage: SITE.lang ?? "zh-CN",
+          potentialAction: {
+            "@type": "SearchAction",
+            target: `${SITE.website}search?q={search_term_string}`,
+            "query-input": "required name=search_term_string",
+          },
+        },
+        {
+          "@type": "Person",
+          "@id": `${SITE.website}#person`,
+          name: SITE.author,
+          url: SITE.website,
+          description: SITE.desc,
+          sameAs: [
+            "https://github.com/cihebi2",
+            "https://paper.cihebi.vip/",
+            "https://paper.cihebi.vip/me/",
+          ],
+        },
+      ],
+    };
 ---
 
 <!doctype html>
-<html lang=`${SITE.lang ?? "en"}` class={`${scrollSmooth && "scroll-smooth"}`}>
+<html lang={SITE.lang ?? "zh-CN"} class={scrollSmooth ? "scroll-smooth" : ""}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="canonical" href={canonicalURL} />
-    
-    <!-- Google Fonts - 思源宋体 -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    
+
+    <!-- 思源宋体（国内可达镜像，避免阻塞国内访问与百度爬虫） -->
+    <link rel="preconnect" href="https://fonts.loli.net" crossorigin />
+    <link
+      href="https://fonts.loli.net/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
     <!-- KaTeX CSS for math rendering -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" crossorigin="anonymous" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css"
+      crossorigin="anonymous"
+    />
     <meta name="generator" content={Astro.generator} />
 
     <!-- General Meta Tags -->
@@ -76,6 +135,9 @@ const structuredData = {
     <link rel="sitemap" href="/sitemap-index.xml" />
 
     <!-- Open Graph / Facebook -->
+    <meta property="og:type" content={isArticle ? "article" : "website"} />
+    <meta property="og:site_name" content={SITE.title} />
+    <meta property="og:locale" content="zh_CN" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalURL} />
@@ -106,15 +168,14 @@ const structuredData = {
     <meta property="twitter:description" content={description} />
     <meta property="twitter:image" content={socialImageURL} />
 
-    <!-- Google JSON-LD Structured data -->
+    <!-- JSON-LD Structured Data (SEO & GEO) -->
     <script
       type="application/ld+json"
       is:inline
       set:html={JSON.stringify(structuredData)}
     />
 
-    <!-- Enable RSS feed auto-discovery  -->
-    <!-- https://docs.astro.build/en/recipes/rss/#enabling-rss-feed-auto-discovery -->
+    <!-- Enable RSS feed auto-discovery -->
     <link
       rel="alternate"
       type="application/rss+xml"
@@ -126,9 +187,6 @@ const structuredData = {
 
     <!-- 搜索引擎验证 -->
     {
-      // If PUBLIC_GOOGLE_SITE_VERIFICATION is set in the environment variable,
-      // include google-site-verification tag in the heading
-      // Learn more: https://support.google.com/webmasters/answer/9008080#meta_tag_verification&zippy=%2Chtml-tag
       googleSiteVerification && (
         <meta
           name="google-site-verification"
@@ -136,19 +194,30 @@ const structuredData = {
         />
       )
     }
-    
-    <!-- 百度站长验证 -->
-    <meta name="baidu-site-verification" content="请替换为您的百度验证码" />
-    
-    <!-- Bing站长验证 -->
-    <meta name="msvalidate.01" content="请替换为您的Bing验证码" />
-    
-    <!-- 360搜索验证 -->
-    <meta name="360-site-verification" content="请替换为您的360验证码" />
-    
-    <!-- 搜狗搜索验证 -->
-    <meta name="sogou_site_verification" content="请替换为您的搜狗验证码" />
-    
+    {
+      bingSiteVerification && (
+        <meta name="msvalidate.01" content={bingSiteVerification} />
+      )
+    }
+    {
+      baiduSiteVerification && (
+        <meta name="baidu-site-verification" content={baiduSiteVerification} />
+      )
+    }
+    {
+      qihoo360SiteVerification && (
+        <meta
+          name="360-site-verification"
+          content={qihoo360SiteVerification}
+        />
+      )
+    }
+    {
+      sogouSiteVerification && (
+        <meta name="sogou_site_verification" content={sogouSiteVerification} />
+      )
+    }
+
     <!-- SEO优化 -->
     <meta name="robots" content={robots} />
     <meta name="language" content="zh-CN" />

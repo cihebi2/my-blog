@@ -1,0 +1,22 @@
+name: Search Engine Push (Bing IndexNow & Baidu)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  push-urls:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Wait for Vercel deployment to propagate
+        run: sleep 90
+      - name: Push sitemap URLs to Bing IndexNow and Baidu
+        env:
+          SITE_URL: https://cihebi.top
+          BAIDU_PUSH_TOKEN: ${{ secrets.BAIDU_PUSH_TOKEN }}
+        run: node scripts/push-search-engines.mjs --limit 100

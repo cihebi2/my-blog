@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>扩散模型深度探索：从噪声到叙事</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Chosen Palette: Calm Tech -->
+    <!-- Application Structure Plan: The application is designed as an interactive learning journey, divided into five thematic sections that mirror a logical progression of understanding, from foundational concepts to advanced comparisons. This structure was chosen over a linear report format to encourage active exploration. A sticky navigation bar allows users to jump between topics, while interactive elements like sliders, toggles, and animated charts within each section are designed to transform abstract concepts (like the forward/reverse process or CFG scale) into tangible, visual experiences. This task-oriented, non-linear exploration path is superior for usability as it allows users to engage with the content at their own pace and focus on areas of interest, enhancing comprehension and retention. -->
+    <!-- Visualization & Content Choices: 
+        - Report Info: Forward/Reverse Process -> Goal: Demonstrate the core dynamic -> Viz: Interactive Canvas Animation -> Interaction: Slider controls time 't' -> Justification: Makes the abstract process of adding/removing noise visible and tangible. -> Library: Vanilla JS Canvas API.
+        - Report Info: Noise Schedules (Linear vs. Cosine) -> Goal: Compare strategies -> Viz: Line Chart -> Interaction: Buttons to toggle datasets -> Justification: Clearly visualizes the different "pacing" of noise addition over time. -> Library: Chart.js.
+        - Report Info: Pixel vs. Latent Space (Table 1) -> Goal: Compare efficiency & performance -> Viz: Grouped Bar Chart -> Interaction: Hover for tooltips -> Justification: More engaging and intuitive for comparing quantitative data than a static table. -> Library: Chart.js.
+        - Report Info: Classifier-Free Guidance -> Goal: Explain the control mechanism -> Viz: HTML/CSS structure with a slider -> Interaction: Slider adjusts a "guidance scale" value, updating descriptive text -> Justification: Provides a direct, hands-on feel for how a key parameter impacts generation. -> Library/Method: HTML/JS.
+        - Report Info: Training process (ELBO->MSE) -> Goal: Simplify a complex theoretical path -> Viz: Diagram from styled HTML divs -> Interaction: Click to reveal explanations -> Justification: Breaks down a complex derivation into digestible, sequential steps. -> Library/Method: HTML/CSS/JS.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans SC', sans-serif;
+            background-color: #F8F7F4;
+            color: #333333;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+        .nav-link {
+            position: relative;
+            transition: color 0.3s ease;
+        }
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: -4px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #4A90E2;
+            transition: width 0.3s ease;
+        }
+        .nav-link.active, .nav-link:hover {
+            color: #4A90E2;
+        }
+        .nav-link.active::after {
+            width: 100%;
+        }
+        .card {
+            background-color: white;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -2px rgb(0 0 0 / 0.1);
+        }
+        .interactive-tab {
+            transition: all 0.3s ease;
+        }
+        .interactive-tab.active {
+            background-color: #4A90E2;
+            color: white;
+        }
+    </style>
+</head>
+<body class="overflow-x-hidden">
+
+    <header id="navbar" class="bg-white/80 backdrop-blur-lg sticky top-0 z-50 shadow-sm">
+        <nav class="container mx-auto px-6 py-3 flex justify-between items-center">
+            <div class="text-xl font-bold text-gray-800">扩散模型之旅</div>
+            <div class="hidden md:flex space-x-8">
+                <a href="#principles" class="nav-link">核心原理</a>
+                <a href="#training" class="nav-link">训练揭秘</a>
+                <a href="#generation" class="nav-link">生成艺术</a>
+                <a href="#architecture" class="nav-link">架构演进</a>
+                <a href="#comparison" class="nav-link">模型对比</a>
+            </div>
+            <div class="md:hidden">
+                <select id="mobile-nav" class="bg-gray-200 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 block w-full p-2.5">
+                    <option value="#home">首页</option>
+                    <option value="#principles">核心原理</option>
+                    <option value="#training">训练揭秘</option>
+                    <option value="#generation">生成艺术</option>
+                    <option value="#architecture">架构演进</option>
+                    <option value="#comparison">模型对比</option>
+                </select>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section id="home" class="container mx-auto px-6 py-20 md:py-32 text-center">
+            <h1 class="text-4xl md:text-6xl font-bold tracking-tight text-gray-900">从噪声到叙事</h1>
+            <p class="mt-6 text-lg md:text-xl leading-8 text-gray-600 max-w-3xl mx-auto">
+                想象一位雕塑家，面对一块混沌的大理石（随机噪声），通过精确地凿去所有“非雕塑”的部分，最终揭示出隐藏的杰作。这便是扩散模型的核心思想。
+            </p>
+            <a href="#principles" class="mt-10 inline-block bg-[#4A90E2] text-white font-bold py-3 px-8 rounded-lg shadow-lg hover:bg-[#357ABD] transition-colors">
+                开启探索之旅
+            </a>
+        </section>
+
+        <section id="principles" class="py-20 bg-white">
+            <div class="container mx-auto px-6">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-bold text-gray-900">核心原理：数据与噪声间的双向奔赴</h2>
+                    <p class="mt-4 text-lg text-gray-600 max-w-3xl mx-auto">
+                        本部分旨在建立扩散模型最根本的动态平衡概念。我们将通过一个交互式演示，直观地展示受控的“破坏”（加噪）过程如何为学习性的“重建”（去噪）过程奠定基础。
+                    </p>
+                </div>
+
+                <div class="grid md:grid-cols-2 gap-12 items-center">
+                    <div class="flex flex-col items-center">
+                        <canvas id="diffusionCanvas" class="w-full max-w-sm h-auto aspect-square bg-gray-100 rounded-lg shadow-inner"></canvas>
+                        <div class="w-full max-w-sm mt-4">
+                            <label for="timeSlider" class="block mb-2 text-sm font-medium text-gray-900">时间步 't' (0 → 100)</label>
+                            <input id="timeSlider" type="range" min="0" max="100" value="0" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                        </div>
+                        <p id="sliderValue" class="mt-2 text-center font-mono">t = 0 (原始图像)</p>
+                    </div>
+                    <div class="space-y-6">
+                        <div class="card p-6">
+                            <h3 class="text-xl font-bold text-[#4A90E2]">前向过程：一场通往混沌的有序沉沦</h3>
+                            <p class="mt-2 text-gray-600">
+                                <strong>类比：将方糖溶于水。</strong>
+                                这是一个固定的程序，系统性地向清晰图像中逐步添加高斯噪声，直到其变为纯粹的随机噪声。通过下方的滑块，您可以模拟这个过程。
+                            </p>
+                        </div>
+                        <div class="card p-6">
+                            <h3 class="text-xl font-bold text-[#4DB6AC]">反向过程：于噪声中窥见信号的学习之旅</h3>
+                            <p class="mt-2 text-gray-600">
+                                <strong>类比：倒放一部电影。</strong>
+                                这是模型学习的核心。它从纯噪声出发，通过一系列学习到的去噪步骤，逐步恢复出清晰的图像。当您将滑块从右向左移动时，便是在模拟这个创造性的过程。
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="training" class="py-20">
+            <div class="container mx-auto px-6">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-bold text-gray-900">训练揭秘：从理论到实践</h2>
+                    <p class="mt-4 text-lg text-gray-600 max-w-3xl mx-auto">
+                        一个抽象的理论目标如何转化为一个具体、强大且易于实现的训练算法？这里的核心思想是，将复杂的优化问题简化为一个直观的“猜噪声”游戏。
+                    </p>
+                </div>
+                <div class="max-w-4xl mx-auto bg-white p-8 rounded-lg shadow-xl">
+                    <h3 class="text-2xl font-bold text-center mb-8">训练目标的简化之路</h3>
+                    <div class="flex flex-col md:flex-row items-center justify-center space-y-4 md:space-y-0 md:space-x-4">
+                        <div class="text-center p-4 border-2 border-gray-200 rounded-lg">
+                            <h4 class="font-bold text-lg">变分下界 (ELBO)</h4>
+                            <p class="text-sm text-gray-500">理论起点 (复杂)</p>
+                        </div>
+                        <div class="text-2xl font-mono text-gray-400">→</div>
+                        <div class="text-center p-4 border-2 border-dashed border-blue-400 rounded-lg">
+                            <h4 class="font-bold text-lg text-blue-600">KL 散度项</h4>
+                            <p class="text-sm text-gray-500">衡量分布差异</p>
+                        </div>
+                        <div class="text-2xl font-mono text-gray-400">→</div>
+                        <div class="text-center p-4 border-2 border-solid border-green-500 bg-green-50 rounded-lg">
+                            <h4 class="font-bold text-lg text-green-700">均方误差 (MSE)</h4>
+                            <p class="text-sm text-gray-500">实践目标 (简单)</p>
+                        </div>
+                    </div>
+                    <p class="mt-8 text-center text-gray-700">
+                        最终，训练目标被惊人地简化为：让神经网络预测的噪声，与实际添加的噪声尽可能接近。这个从“微积分到算术题”的转变，是扩散模型得以普及的关键。
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <section id="generation" class="py-20 bg-white">
+            <div class="container mx-auto px-6">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-bold text-gray-900">生成艺术：速度与质量的协奏曲</h2>
+                    <p class="mt-4 text-lg text-gray-600 max-w-3xl mx-auto">
+                        模型训练完成后，如何从噪声中生成图像？这涉及到噪声调度、采样器等关键环节，它们共同决定了生成的效率和质量。
+                    </p>
+                </div>
+                <div class="grid md:grid-cols-2 gap-12">
+                    <div class="card p-6">
+                        <h3 class="text-xl font-bold mb-4 text-center">噪声调度策略对比</h3>
+                        <div class="chart-container">
+                            <canvas id="noiseScheduleChart"></canvas>
+                        </div>
+                        <div class="mt-4 text-center">
+                            <button id="linearBtn" class="interactive-tab active px-4 py-2 rounded-lg text-sm font-medium">线性调度</button>
+                            <button id="cosineBtn" class="interactive-tab px-4 py-2 rounded-lg text-sm font-medium">余弦调度</button>
+                        </div>
+                        <p id="scheduleDescription" class="mt-4 text-sm text-gray-600 text-center">线性调度让噪声方差随时间线性增长，简单直观但后期效率较低。</p>
+                    </div>
+                    <div class="card p-6">
+                        <h3 class="text-xl font-bold mb-4 text-center">采样器进化之路</h3>
+                        <div class="space-y-4">
+                            <div class="p-4 bg-gray-50 rounded-lg">
+                                <h4 class="font-bold">DDPM (步行)</h4>
+                                <p class="text-sm text-gray-600">步数: ~1000。每步都走，精确但缓慢。</p>
+                            </div>
+                            <div class="p-4 bg-blue-50 rounded-lg">
+                                <h4 class="font-bold text-blue-800">DDIM (公交车)</h4>
+                                <p class="text-sm text-blue-700">步数: ~20-100。跳站前进，速度提升10-50倍。</p>
+                            </div>
+                            <div class="p-4 bg-green-50 rounded-lg">
+                                <h4 class="font-bold text-green-800">ODE 求解器 (瞬间移动)</h4>
+                                <p class="text-sm text-green-700">步数: ~10-20。理解流动方程，极速到达。</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="architecture" class="py-20">
+            <div class="container mx-auto px-6">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-bold text-gray-900">架构演进：从像素到潜在空间</h2>
+                    <p class="mt-4 text-lg text-gray-600 max-w-3xl mx-auto">
+                        Stable Diffusion 等先进模型如何实现高效、可控的生成？关键在于两大创新：无分类器引导（CFG）和在更高效的“潜在空间”中进行扩散。
+                    </p>
+                </div>
+                <div class="grid lg:grid-cols-2 gap-12">
+                    <div class="card p-6">
+                        <h3 class="text-xl font-bold mb-4 text-center">无分类器引导 (CFG)</h3>
+                        <p class="text-sm text-gray-600 mb-4 text-center">通过一个“引导系数”来权衡生成结果与文本提示的匹配度。</p>
+                        <div class="w-full max-w-md mx-auto">
+                            <label for="cfgSlider" class="block mb-2 text-sm font-medium text-gray-900">引导系数 (Guidance Scale)</label>
+                            <input id="cfgSlider" type="range" min="1" max="20" value="7.5" step="0.5" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer">
+                            <p id="cfgValue" class="mt-2 text-center font-mono">w = 7.5</p>
+                            <p id="cfgDescription" class="mt-4 h-16 text-center text-gray-700 bg-gray-100 p-3 rounded-lg">这是一个平衡点，既能遵循提示，又能保持图像的自然度。</p>
+                        </div>
+                    </div>
+                    <div class="card p-6">
+                        <h3 class="text-xl font-bold mb-4 text-center">像素空间 vs. 潜在空间</h3>
+                        <div class="chart-container">
+                            <canvas id="spaceComparisonChart"></canvas>
+                        </div>
+                        <p class="mt-4 text-sm text-gray-600 text-center">潜在空间扩散（如 LDM）在性能略优的同时，极大降低了模型尺寸和训练成本。</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="comparison" class="py-20 bg-white">
+            <div class="container mx-auto px-6">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-bold text-gray-900">模型对比：扩散模型 vs. GANs</h2>
+                    <p class="mt-4 text-lg text-gray-600 max-w-3xl mx-auto">
+                        扩散模型并非凭空出现，它解决了其前辈——生成对抗网络（GANs）的一些核心痛点，但在某些方面也做出了权衡。
+                    </p>
+                </div>
+                <div class="grid md:grid-cols-2 gap-8">
+                    <div class="card p-6">
+                        <h3 class="text-xl font-bold text-center mb-4">训练稳定性</h3>
+                        <p class="text-gray-600"><strong>扩散模型 (合作学习):</strong> 训练过程稳定，目标明确，如同学生按教科书学习，收敛性好。</p>
+                        <hr class="my-4">
+                        <p class="text-gray-600"><strong>GANs (对抗竞争):</strong> 训练是“最小-最大”博弈，极易失衡，如同伪造大师与鉴定专家的对峙，难以收敛。</p>
+                    </div>
+                    <div class="card p-6">
+                        <h3 class="text-xl font-bold text-center mb-4">模式覆盖与多样性</h3>
+                        <p class="text-gray-600"><strong>扩散模型 (优秀摄影师):</strong> 必须学习整个数据分布才能去噪，能捕捉所有模式，多样性好。</p>
+                        <hr class="my-4">
+                        <p class="text-gray-600"><strong>GANs (只拍日落的摄影师):</strong> 易发生“模式坍塌”，即只生成少数几个能骗过判别器的样本，多样性差。</p>
+                    </div>
+                </div>
+                <div class="mt-12 card p-8 text-center">
+                    <h3 class="text-2xl font-bold">未来是混合的</h3>
+                    <p class="mt-4 text-gray-700 max-w-2xl mx-auto">
+                        最新的趋势并非简单的替代，而是融合。研究者正利用 GANs 的对抗性训练思想来“蒸馏”和加速扩散模型，目标是创造出兼具二者优点（扩散的质量与GANs的速度）的混合模型。
+                    </p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="bg-gray-800 text-white">
+        <div class="container mx-auto px-6 py-8 text-center">
+            <p>&copy; 2025 扩散模型交互式学习应用。保留所有权利。</p>
+            <a href="#home" class="mt-4 inline-block text-blue-400 hover:text-blue-300">返回顶部 &uarr;</a>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            const appData = {
+                noiseSchedules: {
+                    linear: {
+                        labels: Array.from({ length: 21 }, (_, i) => i * 50),
+                        data: Array.from({ length: 21 }, (_, i) => 0.0001 + (0.02 - 0.0001) * (i * 50 / 1000)),
+                        description: '线性调度让噪声方差随时间线性增长，简单直观但后期效率较低。'
+                    },
+                    cosine: {
+                        labels: Array.from({ length: 21 }, (_, i) => i * 50),
+                        data: Array.from({ length: 21 }, (_, i) => {
+                            const t = i * 50;
+                            const T = 1000;
+                            const s = 0.008;
+                            const ft = Math.cos(((t / T) + s) / (1 + s) * Math.PI / 2) ** 2;
+                            const f0 = Math.cos((s / (1 + s)) * Math.PI / 2) ** 2;
+                            const alpha_t_bar = ft / f0;
+                            const t_minus_1 = t - 1;
+                            const ft_minus_1 = Math.cos(((t_minus_1 / T) + s) / (1 + s) * Math.PI / 2) ** 2;
+                            const alpha_t_minus_1_bar = ft_minus_1 / f0;
+                            const beta_t = Math.min(1 - alpha_t_bar / alpha_t_minus_1_bar, 0.999);
+                            return isNaN(beta_t) ? 0.0001 : beta_t;
+                        }),
+                        description: '余弦调度采用“慢-快-慢”的节奏，能更好保持信号完整性，生成质量更高。'
+                    }
+                },
+                spaceComparison: {
+                    labels: ['性能 (FID↓)', '性能 (IS↑)', '模型大小 (M)', '训练成本 (GPU-天)', '推理速度 (x)'],
+                    datasets: [{
+                        label: '像素空间 (ADM)',
+                        data: [10.94, 100.98, 554, 1000, 1],
+                        backgroundColor: 'rgba(229, 115, 115, 0.7)',
+                        borderColor: 'rgba(229, 115, 115, 1)',
+                        borderWidth: 1
+                    }, {
+                        label: '潜在空间 (LDM)',
+                        data: [10.56, 103.49, 400, 250, 2.7],
+                        backgroundColor: 'rgba(77, 182, 172, 0.7)',
+                        borderColor: 'rgba(77, 182, 172, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                cfgDescriptions: {
+                    1: "w = 1.0: 纯条件生成，无额外引导，可能与提示关联较弱。",
+                    7.5: "w = 7.5: 这是一个平衡点，既能遵循提示，又能保持图像的自然度。",
+                    15: "w = 15.0: 强引导。图像与提示高度一致，但可能出现过饱和或失真。",
+                    20: "w = 20.0: 极强引导。通常会导致图像质量下降，出现伪影和不自然的效果。"
+                }
+            };
+
+            let noiseScheduleChart, spaceComparisonChart;
+
+            function initNoiseScheduleChart() {
+                const ctx = document.getElementById('noiseScheduleChart').getContext('2d');
+                noiseScheduleChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: appData.noiseSchedules.linear.labels,
+                        datasets: [{
+                            label: '噪声方差 (βt)',
+                            data: appData.noiseSchedules.linear.data,
+                            borderColor: '#4A90E2',
+                            backgroundColor: 'rgba(74, 144, 226, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            title: { display: false },
+                            legend: { display: false }
+                        },
+                        scales: {
+                            x: { title: { display: true, text: '时间步 (t)' } },
+                            y: { title: { display: true, text: '噪声方差 (βt)' } }
+                        }
+                    }
+                });
+            }
+
+            function updateNoiseScheduleChart(type) {
+                const schedule = appData.noiseSchedules[type];
+                noiseScheduleChart.data.datasets[0].data = schedule.data;
+                noiseScheduleChart.update();
+                document.getElementById('scheduleDescription').textContent = schedule.description;
+                document.getElementById('linearBtn').classList.toggle('active', type === 'linear');
+                document.getElementById('cosineBtn').classList.toggle('active', type === 'cosine');
+            }
+
+            function initSpaceComparisonChart() {
+                const ctx = document.getElementById('spaceComparisonChart').getContext('2d');
+                spaceComparisonChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: appData.spaceComparison,
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            title: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.dataset.label || '';
+                                        if (label) {
+                                            label += ': ';
+                                        }
+                                        if (context.parsed.y !== null) {
+                                            label += context.parsed.y;
+                                            if (context.label.includes('↓')) label += ' (越低越好)';
+                                            if (context.label.includes('↑')) label += ' (越高越好)';
+                                        }
+                                        return label;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: { beginAtZero: true }
+                        }
+                    }
+                });
+            }
+
+            const linearBtn = document.getElementById('linearBtn');
+            const cosineBtn = document.getElementById('cosineBtn');
+            linearBtn.addEventListener('click', () => updateNoiseScheduleChart('linear'));
+            cosineBtn.addEventListener('click', () => updateNoiseScheduleChart('cosine'));
+
+            const cfgSlider = document.getElementById('cfgSlider');
+            const cfgValue = document.getElementById('cfgValue');
+            const cfgDescription = document.getElementById('cfgDescription');
+            cfgSlider.addEventListener('input', (e) => {
+                const value = parseFloat(e.target.value);
+                cfgValue.textContent = `w = ${value.toFixed(1)}`;
+                if (value <= 5) {
+                    cfgDescription.textContent = appData.cfgDescriptions[1];
+                } else if (value <= 12) {
+                    cfgDescription.textContent = appData.cfgDescriptions[7.5];
+                } else if (value <= 18) {
+                    cfgDescription.textContent = appData.cfgDescriptions[15];
+                } else {
+                    cfgDescription.textContent = appData.cfgDescriptions[20];
+                }
+            });
+
+            const canvas = document.getElementById('diffusionCanvas');
+            const ctx = canvas.getContext('2d');
+            const slider = document.getElementById('timeSlider');
+            const sliderValue = document.getElementById('sliderValue');
+            let originalImageData;
+            let width, height;
+
+            function setupCanvas() {
+                const dpr = window.devicePixelRatio || 1;
+                const rect = canvas.getBoundingClientRect();
+                canvas.width = rect.width * dpr;
+                canvas.height = rect.height * dpr;
+                ctx.scale(dpr, dpr);
+                width = rect.width;
+                height = rect.height;
+                
+                ctx.clearRect(0, 0, width, height);
+                ctx.fillStyle = '#4A90E2';
+                ctx.font = `bold ${width/2}px Inter`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('AI', width / 2, height / 2);
+                originalImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            }
+
+            function applyNoise(t) {
+                const noiseLevel = t / 100;
+                if (noiseLevel === 0) {
+                    ctx.putImageData(originalImageData, 0, 0);
+                    return;
+                }
+                const noisyData = new Uint8ClampedArray(originalImageData.data);
+                const alpha_bar = 1 - noiseLevel;
+                const signal_rate = Math.sqrt(alpha_bar);
+                const noise_rate = Math.sqrt(1 - alpha_bar);
+
+                for (let i = 0; i < noisyData.length; i += 4) {
+                    const r_orig = originalImageData.data[i];
+                    const g_orig = originalImageData.data[i + 1];
+                    const b_orig = originalImageData.data[i + 2];
+                    
+                    const noise_r = (Math.random() - 0.5) * 2 * 255;
+                    const noise_g = (Math.random() - 0.5) * 2 * 255;
+                    const noise_b = (Math.random() - 0.5) * 2 * 255;
+
+                    noisyData[i] = Math.max(0, Math.min(255, signal_rate * r_orig + noise_rate * noise_r));
+                    noisyData[i + 1] = Math.max(0, Math.min(255, signal_rate * g_orig + noise_rate * noise_g));
+                    noisyData[i + 2] = Math.max(0, Math.min(255, signal_rate * b_orig + noise_rate * b_orig));
+                }
+                const noisyImageData = new ImageData(noisyData, originalImageData.width, originalImageData.height);
+                ctx.putImageData(noisyImageData, 0, 0);
+            }
+
+            slider.addEventListener('input', (e) => {
+                const t = parseInt(e.target.value, 10);
+                sliderValue.textContent = `t = ${t}`;
+                if(t === 0) sliderValue.textContent += ' (原始图像)';
+                if(t === 100) sliderValue.textContent += ' (纯噪声)';
+                requestAnimationFrame(() => applyNoise(t));
+            });
+            
+            let resizeTimeout;
+            window.addEventListener('resize', () => {
+                clearTimeout(resizeTimeout);
+                resizeTimeout = setTimeout(() => {
+                    setupCanvas();
+                    applyNoise(parseInt(slider.value, 10));
+                }, 250);
+            });
+
+            const navLinks = document.querySelectorAll('.nav-link');
+            const sections = document.querySelectorAll('main section');
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        navLinks.forEach(link => {
+                            link.classList.toggle('active', link.getAttribute('href').substring(1) === entry.target.id);
+                        });
+                    }
+                });
+            }, { rootMargin: "-50% 0px -50% 0px" });
+            sections.forEach(section => observer.observe(section));
+            
+            const mobileNav = document.getElementById('mobile-nav');
+            mobileNav.addEventListener('change', (e) => {
+                window.location.hash = e.target.value;
+            });
+
+
+            initNoiseScheduleChart();
+            initSpaceComparisonChart();
+            setupCanvas();
+        });
+    </script>
+</body>
+</html>

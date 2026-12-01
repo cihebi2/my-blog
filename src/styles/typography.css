@@ -44,6 +44,74 @@
     white-space: pre;
   }
 
+  /* KaTeX Math Rendering Styles */
+  .prose .katex-display {
+    @apply text-foreground;
+  }
+  
+  .prose .katex {
+    @apply text-foreground;
+  }
+  
+  /* Dark theme support for KaTeX - 强制覆盖所有KaTeX元素 */
+  html[data-theme="dark"] .prose .katex-display,
+  html[data-theme="dark"] .prose .katex,
+  html[data-theme="dark"] .katex-display,
+  html[data-theme="dark"] .katex {
+    color: #ffffff !important;
+  }
+  
+  html[data-theme="dark"] .prose .katex .base,
+  html[data-theme="dark"] .katex .base {
+    color: #ffffff !important;
+  }
+  
+  html[data-theme="dark"] .prose .katex .mord,
+  html[data-theme="dark"] .prose .katex .mrel,
+  html[data-theme="dark"] .prose .katex .mop,
+  html[data-theme="dark"] .prose .katex .mbin,
+  html[data-theme="dark"] .prose .katex .mpunct,
+  html[data-theme="dark"] .prose .katex .mopen,
+  html[data-theme="dark"] .prose .katex .mclose,
+  html[data-theme="dark"] .prose .katex .minner,
+  html[data-theme="dark"] .prose .katex .mathcal,
+  html[data-theme="dark"] .prose .katex .mathbf,
+  html[data-theme="dark"] .prose .katex .mathrm,
+  html[data-theme="dark"] .prose .katex .mathit,
+  html[data-theme="dark"] .prose .katex .mathsf,
+  html[data-theme="dark"] .prose .katex .mathtt,
+  html[data-theme="dark"] .katex .mord,
+  html[data-theme="dark"] .katex .mrel,
+  html[data-theme="dark"] .katex .mop,
+  html[data-theme="dark"] .katex .mbin,
+  html[data-theme="dark"] .katex .mpunct,
+  html[data-theme="dark"] .katex .mopen,
+  html[data-theme="dark"] .katex .mclose,
+  html[data-theme="dark"] .katex .minner,
+  html[data-theme="dark"] .katex .mathcal,
+  html[data-theme="dark"] .katex .mathbf,
+  html[data-theme="dark"] .katex .mathrm,
+  html[data-theme="dark"] .katex .mathit,
+  html[data-theme="dark"] .katex .mathsf,
+  html[data-theme="dark"] .katex .mathtt {
+    color: #ffffff !important;
+  }
+  
+  /* 特殊符号和下标上标的处理 */
+  html[data-theme="dark"] .prose .katex .msupsub,
+  html[data-theme="dark"] .katex .msupsub,
+  html[data-theme="dark"] .prose .katex .mfrac,
+  html[data-theme="dark"] .katex .mfrac,
+  html[data-theme="dark"] .prose .katex .msqrt,
+  html[data-theme="dark"] .katex .msqrt {
+    color: #ffffff !important;
+  }
+  
+  html[data-theme="dark"] .prose .katex .sizing,
+  html[data-theme="dark"] .katex .sizing {
+    color: #ffffff !important;
+  }
+
   /* Apply Dark Theme (if multi-theme specified) */
   html[data-theme="dark"] pre:has(code),
   html[data-theme="dark"] pre:has(code) span {

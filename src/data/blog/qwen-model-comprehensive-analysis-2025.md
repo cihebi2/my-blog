@@ -316,7 +316,7 @@ QwQ系列为需要深度推理能力的专业应用提供了更高效的解决�
 
 ### 与主流模型的对比分析
 
-在与GPT-4o和Claude 3.5 Sonnet的对比中，Qwen2.5-Max在Arena-Hard基准上达到了89.4分，**超过了GPT-4o的83.7分和Claude 3.5 Sonnet的88.1分**。更重要的是，Qwen2.5-Max的API调用成本仅为GPT-4o的1/10，为$0.38/百万tokens vs $5/百万tokens。
+在与GPT-4o和Claude 3.5 Sonnet的对比中，Qwen2.5-Max在Arena-Hard基准上达到了89.4分，**超过了GPT-4o的83.7分和Claude 3.5 Sonnet的88.1分**。更重要的是，Qwen2.5-Max的API调用成本仅为GPT-4o的1/10，为\$0.38/百万tokens vs \$5/百万tokens。
 
 最新的Qwen3-235B-A22B模型在ArenaHard基准上达到了91.0分，**超过了DeepSeek-V3的85.5分**，并在多项数学和编程基准测试中保持领先地位。
 
@@ -541,7 +541,7 @@ refactored = coder.refactor(
 
 **成本优势**：
 
-- API调用成本：Qwen ($0.38) vs GPT-4o ($5.00)
+- API调用成本：Qwen (\$0.38) vs GPT-4o (\$5.00)
 - 部署灵活性：本地化部署，数据安全可控
 - 定制化能力：可根据需求微调优化
 

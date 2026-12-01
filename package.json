@@ -4,13 +4,14 @@
   "version": "5.2.0",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro check && astro build && pagefind --site dist",
+    "build": "astro check && astro build && pagefind --site .vercel/output/static",
     "preview": "astro preview",
     "sync": "astro sync",
     "astro": "astro",
     "format:check": "prettier --check .",
     "format": "prettier --write .",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "seo:push": "node scripts/push-search-engines.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^4.3.0",
@@ -26,18 +27,22 @@
     "@vercel/speed-insights": "^1.2.0",
     "@waline/client": "^3.5.7",
     "astro": "^5.5.2",
+    "clsx": "^2.1.1",
     "dayjs": "^1.11.13",
+    "echarts": "^6.1.0",
+    "echarts-for-react": "^3.1.0",
     "lodash.kebabcase": "^4.1.1",
     "playwright": "^1.54.1",
     "pnpm": "^10.11.1",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "rehype-katex": "^6.0.3",
+    "rehype-katex": "^7.0.1",
     "remark-collapse": "^0.1.2",
-    "remark-math": "^5.1.1",
+    "remark-math": "^6.0.0",
     "remark-toc": "^9.0.0",
     "satori": "^0.12.1",
     "sharp": "^0.33.5",
+    "tailwind-merge": "^3.7.1",
     "tailwindcss": "^4.0.14"
   },
   "devDependencies": {

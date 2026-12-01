@@ -97,3 +97,9 @@ temp/
 # TinaCMS
 tina/__generated__
 .tina
+
+# Vercel build output
+.vercel/
+
+# Private local research docs
+docs/

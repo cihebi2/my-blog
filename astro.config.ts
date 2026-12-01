@@ -12,7 +12,7 @@ import { SITE } from "./src/config";
 // https://astro.build/config
 export default defineConfig({
   site: SITE.website,
-  output: "server",
+  output: "static",
   adapter: vercel(),
   integrations: [
     react(),
@@ -29,7 +29,7 @@ export default defineConfig({
       filter: (page) => {
         if (!SITE.showArchives && page.endsWith("/archives")) return false;
         // Keep private personal pages out of sitemap by default.
-        if (page.startsWith("/age-25")) return false;
+        if (page.includes("/age-25") || page.includes("/ncaa-roadmap")) return false;
         return true;
       },
     }),

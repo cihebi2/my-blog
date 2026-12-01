@@ -1,14 +1,19 @@
 import type { APIRoute } from "astro";
 
-const getRobotsTxt = (sitemapURL: URL) => `
-User-agent: *
+const getRobotsTxt = (site: URL) => {
+  const sitemapURL = new URL("sitemap-index.xml", site);
+  const rssURL = new URL("rss.xml", site);
+  const llmsURL = new URL("llms.txt", site);
+
+  return `User-agent: *
 Allow: /
 Disallow: /admin/
 Disallow: /.well-known/
 Disallow: /api/
 Disallow: /age-25/
+Disallow: /ncaa-roadmap/
 
-# 针对主要搜索引擎
+# Traditional Search Engines
 User-agent: Googlebot
 Allow: /
 
@@ -24,15 +29,35 @@ Allow: /
 User-agent: Sogou web spider
 Allow: /
 
-# Sitemap位置
-Sitemap: ${sitemapURL.href}
-Sitemap: ${new URL("rss.xml", sitemapURL.origin).href}
+# AI Search & Citation Crawlers (GEO)
+User-agent: OAI-SearchBot
+Allow: /
 
-# 爬取延迟 (秒)
-Crawl-delay: 1
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+# Discovery
+Sitemap: ${sitemapURL.href}
+Sitemap: ${rssURL.href}
+# LLMs guide: ${llmsURL.href}
 `;
+};
 
 export const GET: APIRoute = ({ site }) => {
-  const sitemapURL = new URL("sitemap-index.xml", site);
-  return new Response(getRobotsTxt(sitemapURL));
+  const base = site ?? new URL("https://cihebi.top/");
+  return new Response(getRobotsTxt(base), {
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+  });
 };
