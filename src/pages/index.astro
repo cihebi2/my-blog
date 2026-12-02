@@ -14,11 +14,14 @@ import { getPath } from "@/utils/getPath";
 import { slugifyStr } from "@/utils/slugify";
 import { SITE, HERO, getPageBackground } from "@/config";
 import { quotes } from "@/data/quotes";
+import portfolio from "@/data/portfolio.json";
 
 const posts = await getAllPosts();
 
 const sortedPosts = getSortedPosts(posts);
 const popularCategories = getPopularCategories(posts, 6);
+const portalHighlights = portfolio.meta.highlights ?? [];
+const topCategories = (portfolio.categories ?? []).slice(0, 3);
 ---
 
 <Layout>
@@ -35,6 +38,77 @@ const popularCategories = getPopularCategories(posts, 6);
     </section>
 
     <div class="main-content-wrapper">
+      <Hr />
+
+      {/* 个人门户：产品与能力快捷入口 */}
+      <section id="portal-hub" class="pt-10 pb-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
+          <h2 class="text-2xl font-semibold tracking-wide">🚀 产品与技术服务</h2>
+          <LinkButton href="/services/" class="text-sm">
+            查看全部 14 项能力与案例
+            <IconArrowRight class="inline-block" />
+          </LinkButton>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <a
+            href="/services/"
+            class="glass-card border border-skin-line rounded-xl p-5 shadow-sm hover:shadow-md transition-all duration-300 hover:scale-[1.01] flex flex-col justify-between"
+          >
+            <div>
+              <span class="inline-block text-xs px-2.5 py-0.5 rounded-full bg-skin-accent/15 text-accent mb-2">
+                {portfolio.meta.badge}
+              </span>
+              <h3 class="text-lg font-semibold text-accent leading-snug">
+                {portfolio.meta.siteTitle}
+              </h3>
+              <p class="text-skin-base/80 text-sm mt-2 line-clamp-2">
+                {portfolio.meta.heroSubtitle}
+              </p>
+              <div class="flex flex-wrap gap-2 mt-3">
+                {topCategories.map(cat => (
+                  <span class="text-xs px-2 py-0.5 rounded bg-skin-accent/10 text-accent">
+                    {cat.icon} {cat.shortName}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-skin-line/40 flex flex-wrap gap-3 text-xs text-skin-base/75">
+              {portalHighlights.map(h => (
+                <span><strong class="text-accent">{h.value}</strong> · {h.label}</span>
+              ))}
+            </div>
+          </a>
+
+          <a
+            href="https://paper.cihebi.vip/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="glass-card border border-skin-line rounded-xl p-5 shadow-sm hover:shadow-md transition-all duration-300 hover:scale-[1.01] flex flex-col justify-between"
+          >
+            <div>
+              <span class="inline-block text-xs px-2.5 py-0.5 rounded-full bg-skin-accent/15 text-accent mb-2">
+                在线科研产品 ↗
+              </span>
+              <h3 class="text-lg font-semibold text-accent leading-snug">
+                PaperLumen · 论文方案库与知识图谱
+              </h3>
+              <p class="text-skin-base/80 text-sm mt-2 line-clamp-2">
+                整合 3,100+ 篇结构化科研论文方案卡、7.1 万张图表与知识图谱，支持语义检索与每日顶刊雷达追踪。
+              </p>
+              <div class="flex flex-wrap gap-2 mt-3">
+                <span class="text-xs px-2 py-0.5 rounded bg-skin-accent/10 text-accent">🔬 3,100+ 论文卡</span>
+                <span class="text-xs px-2 py-0.5 rounded bg-skin-accent/10 text-accent">📊 7.1 万图表</span>
+                <span class="text-xs px-2 py-0.5 rounded bg-skin-accent/10 text-accent">🕸️ 知识图谱</span>
+              </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-skin-line/40 text-xs font-medium text-accent">
+              进入 PaperLumen 工作台 ↗
+            </div>
+          </a>
+        </div>
+      </section>
+
       <Hr />
 
       {/* 文章分类展示区域 */}

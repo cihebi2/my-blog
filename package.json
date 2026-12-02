@@ -11,7 +11,8 @@
     "format:check": "prettier --check .",
     "format": "prettier --write .",
     "lint": "eslint .",
-    "seo:push": "node scripts/push-search-engines.mjs"
+    "seo:push": "node scripts/push-search-engines.mjs",
+    "sync:portfolio": "node scripts/sync-portfolio.mjs"
   },
   "dependencies": {
     "@astrojs/mdx": "^4.3.0",

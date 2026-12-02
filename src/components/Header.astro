@@ -89,6 +89,11 @@ const isActive = (path: string) => {
             </a>
           </li>
           <li class="col-span-2">
+            <a href="/services" class:list={{ "active-nav": isActive("/services") }}>
+              Services
+            </a>
+          </li>
+          <li class="col-span-2">
             <a href="/tags" class:list={{ "active-nav": isActive("/tags") }}>
               Tags
             </a>
@@ -115,6 +120,11 @@ const isActive = (path: string) => {
               id="more-menu-items"
               class="dropdown-menu glass-card absolute top-full left-0 w-full shadow-lg hidden z-50 overflow-hidden"
             >
+              <li>
+                <a href="https://paper.cihebi.vip/" target="_blank" rel="noopener noreferrer" class="dropdown-link block px-4 py-3 hover:bg-card hover:text-accent transition-colors">
+                  🔬 论文工作台 ↗
+                </a>
+              </li>
               <li>
                 <a href="/creative-coding" class="dropdown-link block px-4 py-3 hover:bg-card hover:text-accent transition-colors" class:list={{ "active-nav": isActive("/creative-coding") }}>
                   🎨 创意编程

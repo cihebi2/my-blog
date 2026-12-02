@@ -1,0 +1,472 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Header from "@/components/Header.astro";
+import Footer from "@/components/Footer.astro";
+import Hr from "@/components/Hr.astro";
+import { SITE, getPageBackground } from "@/config";
+import portfolio from "@/data/portfolio.json";
+
+const { meta, categories, capabilities, projects = [], cases = [], workflow = [] } = portfolio;
+
+const PORTFOLIO_ORIGIN = "https://paper.cihebi.vip/me/";
+const resolveProjectUrl = (url: string) => {
+  if (!url) return "#";
+  if (/^https?:\/\//i.test(url) || url.startsWith("/")) return url;
+  return new URL(url.replace(/^\.\//, ""), PORTFOLIO_ORIGIN).href;
+};
+
+const publishedProjects = projects.filter(p => p.published !== false);
+const publishedCases = cases.filter(c => c.published !== false);
+const categoryMap = new Map(categories.map(c => [c.id, c]));
+
+const featuredProducts = [
+  {
+    id: "paperlumen",
+    title: "PaperLumen · 科研论文方案库与知识图谱工作台",
+    summary:
+      "沉淀 3,100+ 篇结构化论文方案卡、7.1 万张论文图表与近 3 万知识图谱节点，支持混合向量检索、GPU 重排与每日顶刊雷达追踪。",
+    url: "https://paper.cihebi.vip/",
+    status: "线上运行中",
+    updatedAt: meta.updatedAt,
+    external: true,
+  },
+  ...publishedProjects.map(p => ({
+    ...p,
+    url: resolveProjectUrl(p.url),
+    external: true,
+  })),
+];
+
+const pageTitle = `${meta.siteTitle} | ${SITE.title}`;
+const pageDesc = meta.heroSubtitle;
+
+const servicesJsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "首页", item: SITE.website },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: meta.siteTitle,
+          item: new URL("services/", SITE.website).href,
+        },
+      ],
+    },
+    {
+      "@type": "ItemList",
+      name: meta.siteTitle,
+      description: meta.heroSubtitle,
+      itemListElement: capabilities.map((cap, idx) => ({
+        "@type": "ListItem",
+        position: idx + 1,
+        item: {
+          "@type": "Service",
+          name: cap.title,
+          description: cap.summary,
+          serviceType: categoryMap.get(cap.categoryId)?.name ?? "技术服务",
+          provider: {
+            "@type": "Person",
+            name: SITE.author,
+            url: SITE.website,
+          },
+        },
+      })),
+    },
+  ],
+};
+---
+
+<Layout title={pageTitle} description={pageDesc} scrollSmooth={true}>
+  <script
+    type="application/ld+json"
+    is:inline
+    set:html={JSON.stringify(servicesJsonLd)}
+  />
+  <div
+    class="hero-background"
+    style={`background-image: url(${getPageBackground("home")})`}
+  >
+    <div class="hero-overlay"></div>
+  </div>
+  <Header />
+
+  <main
+    id="main-content"
+    class="relative z-10 mx-auto w-full max-w-4xl px-4 pt-8 pb-16"
+    data-pagefind-body
+  >
+    <!-- Hero -->
+    <section class="glass-card rounded-2xl border border-skin-line p-6 sm:p-8 shadow-sm">
+      <div class="mb-4 flex flex-wrap items-center gap-3 text-xs">
+        <span class="rounded-full bg-accent/15 px-3 py-1 font-medium text-accent">
+          {meta.badge}
+        </span>
+        <span class="opacity-70">更新于 {meta.updatedAt}</span>
+      </div>
+
+      <h1 class="text-2xl font-bold leading-snug sm:text-3xl">
+        {meta.heroTitle}
+      </h1>
+      <p class="mt-3 text-sm leading-relaxed opacity-85 sm:text-base">
+        {meta.heroSubtitle}
+      </p>
+
+      <!-- Highlights -->
+      <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {
+          meta.highlights.map(item => (
+            <div class="rounded-xl border border-skin-line/60 bg-background/40 px-4 py-3">
+              <div class="text-lg font-bold text-accent">{item.value}</div>
+              <div class="mt-0.5 text-xs opacity-75">{item.label}</div>
+            </div>
+          ))
+        }
+      </div>
+
+      <!-- Quick anchors -->
+      <div class="mt-6 flex flex-wrap gap-2 text-sm">
+        <a
+          href="#products"
+          class="rounded-lg bg-accent px-4 py-2 font-medium text-white transition hover:opacity-90"
+        >
+          🚀 在线产品与专题
+        </a>
+        <a
+          href="#capabilities"
+          class="rounded-lg border border-skin-line px-4 py-2 font-medium transition hover:border-accent hover:text-accent"
+        >
+          🧩 14 项核心能力
+        </a>
+        <a
+          href="#cases"
+          class="rounded-lg border border-skin-line px-4 py-2 font-medium transition hover:border-accent hover:text-accent"
+        >
+          📌 实战案例
+        </a>
+        <a
+          href="#contact"
+          class="rounded-lg border border-skin-line px-4 py-2 font-medium transition hover:border-accent hover:text-accent"
+        >
+          🤝 合作与交付
+        </a>
+      </div>
+    </section>
+
+    <div class="my-8"><Hr /></div>
+
+    <!-- Online Products & Projects -->
+    <section id="products" class="scroll-mt-24">
+      <div class="mb-5 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold sm:text-2xl">🚀 在线产品与专题库</h2>
+          <p class="mt-1 text-sm opacity-75">
+            可直接体验的线上产品、研究数据库与深度专题（新增项目只需在数据文件中追加条目）
+          </p>
+        </div>
+        <a
+          href="https://paper.cihebi.vip/me/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="text-xs text-accent hover:underline"
+        >
+          独立展示页镜像 ↗
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {
+          featuredProducts.map(proj => (
+            <a
+              href={proj.url}
+              target={proj.external ? "_blank" : undefined}
+              rel={proj.external ? "noopener noreferrer" : undefined}
+              class="glass-card group flex flex-col justify-between rounded-xl border border-skin-line p-5 transition hover:border-accent hover:shadow-md"
+            >
+              <div>
+                <div class="mb-2 flex items-center justify-between gap-2 text-xs">
+                  <span class="rounded-full bg-accent/15 px-2.5 py-0.5 font-medium text-accent">
+                    {proj.status}
+                  </span>
+                  <span class="opacity-65">{proj.updatedAt}</span>
+                </div>
+                <h3 class="text-base font-semibold leading-snug group-hover:text-accent">
+                  {proj.title}
+                </h3>
+                <p class="mt-2 text-sm leading-relaxed opacity-80">
+                  {proj.summary}
+                </p>
+              </div>
+              <div class="mt-4 text-xs font-medium text-accent">
+                立即查看 ↗
+              </div>
+            </a>
+          ))
+        }
+      </div>
+    </section>
+
+    <div class="my-8"><Hr /></div>
+
+    <!-- Capabilities with interactive category filter (all items pre-rendered for SEO) -->
+    <section id="capabilities" class="scroll-mt-24">
+      <div class="mb-4">
+        <h2 class="text-xl font-bold sm:text-2xl">
+          🧩 核心技术能力（{categories.length} 大领域 · {capabilities.length} 项）
+        </h2>
+        <p class="mt-1 text-sm opacity-75">
+          按领域筛选，覆盖即时通讯打通、多平台采集、私有知识库与 Agent、机器学习与基础设施
+        </p>
+      </div>
+
+      <div
+        id="cap-filter-bar"
+        class="mb-5 flex flex-wrap gap-2"
+        role="tablist"
+        aria-label="能力领域筛选"
+      >
+        <button
+          type="button"
+          data-cat="all"
+          class="cap-filter-btn active rounded-full border border-accent bg-accent px-3.5 py-1.5 text-xs font-medium text-white transition"
+        >
+          全部 ({capabilities.length})
+        </button>
+        {
+          categories.map(cat => {
+            const count = capabilities.filter(c => c.categoryId === cat.id).length;
+            return (
+              <button
+                type="button"
+                data-cat={cat.id}
+                class="cap-filter-btn rounded-full border border-skin-line px-3.5 py-1.5 text-xs font-medium transition hover:border-accent hover:text-accent"
+              >
+                {cat.icon} {cat.shortName} ({count})
+              </button>
+            );
+          })
+        }
+      </div>
+
+      <div id="cap-grid" class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {
+          capabilities.map(cap => {
+            const cat = categoryMap.get(cap.categoryId);
+            return (
+              <article
+                class="cap-card glass-card flex flex-col rounded-xl border border-skin-line p-5"
+                data-category={cap.categoryId}
+              >
+                <div class="mb-2 flex items-center gap-2 text-xs opacity-75">
+                  <span>{cat?.icon}</span>
+                  <span>{cat?.name}</span>
+                </div>
+                <h3 class="text-base font-semibold leading-snug text-accent">
+                  {cap.title}
+                </h3>
+                <p class="mt-2 text-sm leading-relaxed opacity-85">
+                  {cap.summary}
+                </p>
+                {cap.bullets?.length > 0 && (
+                  <ul class="mt-3 list-disc space-y-1 pl-4 text-xs leading-relaxed opacity-80">
+                    {cap.bullets.map(b => (
+                      <li>{b}</li>
+                    ))}
+                  </ul>
+                )}
+                {cap.tags?.length > 0 && (
+                  <div class="mt-auto flex flex-wrap gap-1.5 pt-4">
+                    {cap.tags.map(tag => (
+                      <span class="rounded-md bg-accent/10 px-2 py-0.5 text-[11px] text-accent">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </article>
+            );
+          })
+        }
+      </div>
+    </section>
+
+    <div class="my-8"><Hr /></div>
+
+    <!-- Real Delivered Cases -->
+    <section id="cases" class="scroll-mt-24">
+      <div class="mb-5">
+        <h2 class="text-xl font-bold sm:text-2xl">📌 实战落地案例</h2>
+        <p class="mt-1 text-sm opacity-75">
+          已在生产环境长期运行的真实系统架构与交付效果
+        </p>
+      </div>
+
+      <div class="space-y-4">
+        {
+          publishedCases.map(item => {
+            const cat = categoryMap.get(item.categoryId);
+            return (
+              <article class="glass-card rounded-xl border border-skin-line p-6">
+                <div class="mb-2 flex flex-wrap items-center gap-2 text-xs">
+                  <span class="rounded-full bg-accent/15 px-2.5 py-0.5 font-medium text-accent">
+                    {item.status}
+                  </span>
+                  {cat && (
+                    <span class="opacity-75">
+                      {cat.icon} {cat.shortName}
+                    </span>
+                  )}
+                  <span class="opacity-60">{item.date}</span>
+                </div>
+                <h3 class="text-lg font-bold">{item.title}</h3>
+                <p class="mt-2 text-sm leading-relaxed opacity-85">
+                  {item.summary}
+                </p>
+
+                <div class="mt-4 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+                  <div class="rounded-lg border border-skin-line/60 bg-background/40 p-3.5">
+                    <div class="mb-1 font-semibold opacity-90">痛点背景</div>
+                    <p class="leading-relaxed opacity-80">{item.problem}</p>
+                  </div>
+                  <div class="rounded-lg border border-skin-line/60 bg-background/40 p-3.5">
+                    <div class="mb-1 font-semibold opacity-90">解决方案</div>
+                    <p class="leading-relaxed opacity-80">{item.solution}</p>
+                  </div>
+                </div>
+
+                {item.outcomes?.length > 0 && (
+                  <div class="mt-4">
+                    <div class="mb-1.5 text-xs font-semibold opacity-90">
+                      交付效果
+                    </div>
+                    <ul class="list-disc space-y-1 pl-4 text-xs leading-relaxed opacity-85">
+                      {item.outcomes.map(o => (
+                        <li>{o}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {item.tags?.length > 0 && (
+                  <div class="mt-4 flex flex-wrap gap-1.5">
+                    {item.tags.map(tag => (
+                      <span class="rounded-md bg-accent/10 px-2 py-0.5 text-[11px] text-accent">
+                        #{tag}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </article>
+            );
+          })
+        }
+      </div>
+    </section>
+
+    <div class="my-8"><Hr /></div>
+
+    <!-- Workflow + Contact -->
+    <section id="contact" class="scroll-mt-24 space-y-6">
+      <div>
+        <h2 class="mb-4 text-xl font-bold sm:text-2xl">🔄 合作与交付流程</h2>
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {
+            workflow.map(w => (
+              <div class="glass-card rounded-xl border border-skin-line p-4">
+                <div class="text-xs font-bold tracking-wider text-accent">
+                  STEP {w.step}
+                </div>
+                <h3 class="mt-1 text-sm font-semibold">{w.title}</h3>
+                <p class="mt-1.5 text-xs leading-relaxed opacity-80">
+                  {w.desc}
+                </p>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+
+      {
+        meta.contact?.enabled && (
+          <div class="glass-card rounded-2xl border border-skin-line p-6">
+            <h2 class="text-lg font-bold">🤝 {meta.contact.title}</h2>
+            <p class="mt-2 text-sm leading-relaxed opacity-85">
+              {meta.contact.description}
+            </p>
+            <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {meta.contact.items.map(ci => (
+                <div class="rounded-lg border border-skin-line/60 bg-background/40 px-4 py-3 text-sm">
+                  <div class="text-xs opacity-65">{ci.label}</div>
+                  <div class="mt-0.5 font-medium">{ci.value}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )
+      }
+    </section>
+  </main>
+
+  <Footer />
+</Layout>
+
+<script>
+  function initCapabilityFilter() {
+    const bar = document.getElementById("cap-filter-bar");
+    if (!bar) return;
+    const buttons = bar.querySelectorAll<HTMLButtonElement>(".cap-filter-btn");
+    const cards = document.querySelectorAll<HTMLElement>(".cap-card");
+
+    buttons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const selected = btn.dataset.cat || "all";
+        buttons.forEach(b => {
+          const isActive = b === btn;
+          b.classList.toggle("bg-accent", isActive);
+          b.classList.toggle("text-white", isActive);
+          b.classList.toggle("border-accent", isActive);
+          b.classList.toggle("border-skin-line", !isActive);
+        });
+        cards.forEach(card => {
+          const match = selected === "all" || card.dataset.category === selected;
+          card.style.display = match ? "" : "none";
+        });
+      });
+    });
+  }
+
+  initCapabilityFilter();
+  document.addEventListener("astro:after-swap", initCapabilityFilter);
+</script>
+
+<style>
+  .hero-background {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100vh;
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    z-index: -1;
+  }
+
+  .hero-overlay {
+    position: absolute;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.45);
+  }
+
+  .glass-card {
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  html[data-theme="dark"] .glass-card {
+    background: rgba(20, 24, 34, 0.72);
+  }
+</style>
